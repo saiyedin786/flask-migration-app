@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Users — Migration Demo{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Users</h2>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" onclick="openCreate()">
+    <i class="bi bi-plus-lg me-1"></i>Add User
+  </button>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-people me-2"></i>User List</span>
+    <small class="text-muted"><span class="badge-onprem">SQLite → RDS on AWS</span></small>
+  </div>
+  <div class="card-body p-0">
+    <div id="tableWrapper">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody"></tbody>
+      </table>
+      <div class="empty-state d-none" id="emptyState">
+        <i class="bi bi-people"></i>No users yet. Add one above.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="userModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTitle">Add User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="userId" />
+        <div class="mb-3">
+          <label class="form-label">Name</label>
+          <input type="text" class="form-control" id="userName" placeholder="Alice Smith" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" id="userEmail" placeholder="alice@example.com" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Role</label>
+          <select class="form-select" id="userRole">
+            <option value="viewer">Viewer</option>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveUser()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const modal = new bootstrap.Modal(document.getElementById('userModal'));
+
+async function loadUsers() {
+  const users = await apiFetch('/api/users');
+  const tbody = document.getElementById('userTableBody');
+  const empty = document.getElementById('emptyState');
+  if (!users.length) { tbody.innerHTML = ''; empty.classList.remove('d-none'); return; }
+  empty.classList.add('d-none');
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>${u.id}</td>
+      <td>${escHtml(u.name)}</td>
+      <td>${escHtml(u.email)}</td>
+      <td><span class="badge bg-secondary">${escHtml(u.role)}</span></td>
+      <td>${new Date(u.created_at).toLocaleDateString()}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick='openEdit(${JSON.stringify(u)})'>
+          <i class="bi bi-pencil"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id})">
+          <i class="bi bi-trash"></i>
+        </button>
+      </td>
+    </tr>`).join('');
+}
+
+function openCreate() {
+  document.getElementById('modalTitle').textContent = 'Add User';
+  document.getElementById('userId').value = '';
+  document.getElementById('userName').value = '';
+  document.getElementById('userEmail').value = '';
+  document.getElementById('userRole').value = 'viewer';
+}
+
+function openEdit(u) {
+  document.getElementById('modalTitle').textContent = 'Edit User';
+  document.getElementById('userId').value = u.id;
+  document.getElementById('userName').value = u.name;
+  document.getElementById('userEmail').value = u.email;
+  document.getElementById('userRole').value = u.role;
+  modal.show();
+}
+
+async function saveUser() {
+  const id = document.getElementById('userId').value;
+  const body = {
+    name: document.getElementById('userName').value.trim(),
+    email: document.getElementById('userEmail').value.trim(),
+    role: document.getElementById('userRole').value,
+  };
+  try {
+    if (id) {
+      await apiFetch(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+      showToast('User updated');
+    } else {
+      await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(body) });
+      showToast('User created');
+    }
+    modal.hide();
+    loadUsers();
+  } catch (e) { showToast(e.message, 'danger'); }
+}
+
+async function deleteUser(id) {
+  if (!confirm('Delete this user?')) return;
+  try {
+    await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+    showToast('User deleted', 'warning');
+    loadUsers();
+  } catch (e) { showToast(e.message, 'danger'); }
+}
+
+function escHtml(str) {
+  return String(str).replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+loadUsers();
+</script>
+{% endblock %}

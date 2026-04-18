@@ -1,0 +1,80 @@
+body {
+  background-color: #f8f9fa;
+}
+
+.migration-banner {
+  background-color: #cff4fc;
+  border-left: 4px solid #0dcaf0 !important;
+}
+
+.card {
+  border: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+.card-header {
+  background: #fff;
+  border-bottom: 2px solid #f0f0f0;
+  font-weight: 600;
+}
+
+.table th {
+  background-color: #f1f3f5;
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.badge-onprem {
+  background-color: #6c757d;
+  color: #fff;
+  font-size: .7rem;
+  padding: .25em .55em;
+  border-radius: .25rem;
+}
+
+.badge-aws {
+  background-color: #ff9900;
+  color: #000;
+  font-size: .7rem;
+  padding: .25em .55em;
+  border-radius: .25rem;
+}
+
+.migration-card {
+  border-left: 4px solid #0d6efd !important;
+}
+
+.stat-card {
+  border-radius: .5rem;
+  color: #fff;
+  padding: 1.25rem;
+}
+
+.stat-card .stat-num {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-card .stat-label {
+  font-size: .85rem;
+  opacity: .85;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #adb5bd;
+}
+
+.empty-state i {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: .75rem;
+}
+
+.file-size {
+  color: #6c757d;
+  font-size: .82rem;
+}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Migration Demo{% endblock %}
+
+{% block content %}
+<h2 class="mb-1">Dashboard</h2>
+<p class="text-muted mb-4">On-premises monolithic Flask app — ready to migrate to AWS.</p>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4" id="statsRow">
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-primary">
+      <div class="stat-num" id="statUsers">—</div>
+      <div class="stat-label"><i class="bi bi-people me-1"></i>Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-success">
+      <div class="stat-num" id="statProducts">—</div>
+      <div class="stat-label"><i class="bi bi-box-seam me-1"></i>Products</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-warning text-dark">
+      <div class="stat-num" id="statNotes">—</div>
+      <div class="stat-label"><i class="bi bi-journal-text me-1"></i>Notes</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card bg-danger">
+      <div class="stat-num" id="statFiles">—</div>
+      <div class="stat-label"><i class="bi bi-folder me-1"></i>Files</div>
+    </div>
+  </div>
+</div>
+
+<!-- Migration Architecture -->
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-hdd text-secondary"></i>
+        Current Architecture <span class="badge-onprem ms-2">On-Prem</span>
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-database text-secondary mt-1"></i>
+            <div>
+              <strong>SQLite</strong><br>
+              <small class="text-muted">Single-file DB stored on the same server. No replication, no backups.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-folder2 text-secondary mt-1"></i>
+            <div>
+              <strong>Local <code>uploads/</code> folder</strong><br>
+              <small class="text-muted">Files stored on server disk. Lost on re-deploy or scaling.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-pc-display text-secondary mt-1"></i>
+            <div>
+              <strong>Single server (bare-metal / VM)</strong><br>
+              <small class="text-muted">No load balancing. Vertical scaling only.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-gear text-secondary mt-1"></i>
+            <div>
+              <strong>Manual deployment</strong><br>
+              <small class="text-muted">Deploy via SSH / FTP. No CI/CD pipeline.</small>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100 migration-card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-cloud-arrow-up text-primary"></i>
+        Target Architecture <span class="badge-aws ms-2">AWS</span>
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-database-fill-check text-warning mt-1"></i>
+            <div>
+              <strong>Amazon RDS (PostgreSQL / MySQL)</strong><br>
+              <small class="text-muted">Managed DB with automated backups, Multi-AZ, read replicas.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-bucket-fill text-warning mt-1"></i>
+            <div>
+              <strong>Amazon S3</strong><br>
+              <small class="text-muted">Durable object storage. 11 nines durability, pre-signed URLs.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-boxes text-warning mt-1"></i>
+            <div>
+              <strong>EC2 / Elastic Beanstalk / ECS</strong><br>
+              <small class="text-muted">Auto-scaling, load balancer, rolling deployments.</small>
+            </div>
+          </li>
+          <li class="list-group-item d-flex align-items-start gap-3 px-0">
+            <i class="bi bi-shield-lock-fill text-warning mt-1"></i>
+            <div>
+              <strong>IAM, Secrets Manager, VPC</strong><br>
+              <small class="text-muted">No hardcoded credentials. Fine-grained access control.</small>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick links -->
+<div class="row g-3 mt-2">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Quick Actions</div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        <a href="/users-page" class="btn btn-outline-primary"><i class="bi bi-people me-1"></i>Manage Users</a>
+        <a href="/products-page" class="btn btn-outline-success"><i class="bi bi-box-seam me-1"></i>Manage Products</a>
+        <a href="/notes-page" class="btn btn-outline-warning"><i class="bi bi-journal-text me-1"></i>Manage Notes</a>
+        <a href="/files-page" class="btn btn-outline-danger"><i class="bi bi-folder me-1"></i>Upload Files</a>
+        <a href="/health" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-heart-pulse me-1"></i>Health Check</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(async () => {
+  try {
+    const [users, products, notes, files] = await Promise.all([
+      fetch('/api/users').then(r => r.json()),
+      fetch('/api/products').then(r => r.json()),
+      fetch('/api/notes').then(r => r.json()),
+      fetch('/api/files').then(r => r.json()),
+    ]);
+    document.getElementById('statUsers').textContent = users.length;
+    document.getElementById('statProducts').textContent = products.length;
+    document.getElementById('statNotes').textContent = notes.length;
+    document.getElementById('statFiles').textContent = files.length;
+  } catch (e) {
+    console.error(e);
+  }
+})();
+</script>
+{% endblock %}

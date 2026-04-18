@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Files — Migration Demo{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">File Storage</h2>
+  <button class="btn btn-danger" onclick="document.getElementById('fileInput').click()">
+    <i class="bi bi-cloud-upload me-1"></i>Upload File
+  </button>
+  <input type="file" id="fileInput" class="d-none" onchange="uploadFile(this)" />
+</div>
+
+<!-- Upload Zone -->
+<div class="card mb-4 border-2 border-dashed" id="dropZone"
+     style="border-style: dashed !important; cursor: pointer;"
+     onclick="document.getElementById('fileInput').click()"
+     ondragover="event.preventDefault(); this.classList.add('bg-light')"
+     ondragleave="this.classList.remove('bg-light')"
+     ondrop="handleDrop(event)">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="bi bi-cloud-arrow-up" style="font-size:2.5rem"></i>
+    <p class="mt-2 mb-0">Drag &amp; drop files here, or click to browse</p>
+    <small>Allowed: txt, pdf, png, jpg, gif, csv, docx, xlsx — Max 16 MB</small>
+    <div class="mt-3 d-none" id="uploadProgress">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+      Uploading…
+    </div>
+  </div>
+</div>
+
+<!-- File List -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-folder me-2"></i>Stored Files</span>
+    <small class="text-muted"><span class="badge-onprem">Local disk → S3 on AWS</span></small>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>ID</th><th>Original Name</th><th>Type</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="fileTableBody"></tbody>
+    </table>
+    <div class="empty-state d-none" id="emptyState">
+      <i class="bi bi-folder2-open"></i>No files yet. Upload one above.
+    </div>
+  </div>
+</div>
+
+<!-- Migration note -->
+<div class="alert alert-warning mt-4">
+  <h6 class="alert-heading"><i class="bi bi-lightning-charge me-1"></i>Migration Point — File Storage</h6>
+  <ul class="mb-0 small">
+    <li><strong>On-Prem:</strong> Files saved to <code>uploads/</code> folder on the server's local disk.</li>
+    <li><strong>AWS (S3):</strong> Replace <code>file.save(path)</code> with <code>s3_client.upload_fileobj(file, bucket, key)</code></li>
+    <li><strong>AWS (S3):</strong> Replace <code>send_from_directory()</code> with a pre-signed S3 URL (<code>generate_presigned_url</code>)</li>
+    <li>The <code>FileRecord</code> DB table stays the same — only <code>storage_path</code> changes from a local path to an S3 object key.</li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadFiles() {
+  const files = await apiFetch('/api/files');
+  const tbody = document.getElementById('fileTableBody');
+  const empty = document.getElementById('emptyState');
+  if (!files.length) { tbody.innerHTML = ''; empty.classList.remove('d-none'); return; }
+  empty.classList.add('d-none');
+  tbody.innerHTML = files.map(f => `
+    <tr>
+      <td>${f.id}</td>
+      <td>
+        <i class="${fileIcon(f.content_type)} me-2 text-muted"></i>
+        ${escHtml(f.original_name)}
+      </td>
+      <td><small class="text-muted">${escHtml(f.content_type || '—')}</small></td>
+      <td class="file-size">${formatBytes(f.file_size)}</td>
+      <td>${new Date(f.uploaded_at).toLocaleString()}</td>
+      <td>
+        <a href="/api/files/${f.id}/download" class="btn btn-sm btn-outline-primary me-1">
+          <i class="bi bi-download"></i>
+        </a>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteFile(${f.id})">
+          <i class="bi bi-trash"></i>
+        </button>
+      </td>
+    </tr>`).join('');
+}
+
+async function uploadFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const progress = document.getElementById('uploadProgress');
+  progress.classList.remove('d-none');
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/files/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`"${file.name}" uploaded successfully`);
+    loadFiles();
+  } catch (e) {
+    showToast(e.message, 'danger');
+  } finally {
+    progress.classList.add('d-none');
+    input.value = '';
+  }
+}
+
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('dropZone').classList.remove('bg-light');
+  const file = event.dataTransfer.files[0];
+  if (!file) return;
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  const input = document.getElementById('fileInput');
+  input.files = dt.files;
+  uploadFile(input);
+}
+
+async function deleteFile(id) {
+  if (!confirm('Delete this file from disk and database?')) return;
+  try {
+    await apiFetch(`/api/files/${id}`, { method: 'DELETE' });
+    showToast('File deleted', 'warning');
+    loadFiles();
+  } catch (e) { showToast(e.message, 'danger'); }
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function fileIcon(type) {
+  if (!type) return 'bi bi-file';
+  if (type.startsWith('image/')) return 'bi bi-file-image';
+  if (type === 'application/pdf') return 'bi bi-file-pdf';
+  if (type.includes('spreadsheet') || type.includes('csv')) return 'bi bi-file-spreadsheet';
+  if (type.includes('word') || type.includes('document')) return 'bi bi-file-word';
+  if (type.startsWith('text/')) return 'bi bi-file-text';
+  return 'bi bi-file-earmark';
+}
+
+function escHtml(str) {
+  return String(str).replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+loadFiles();
+</script>
+{% endblock %}
